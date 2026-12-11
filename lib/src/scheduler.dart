@@ -45,7 +45,22 @@ enum TaskOutcome {
 /// Scheduler scheduler = Scheduler(tasks: s.tasks, store: store);
 /// await scheduler.runDue();
 /// ```
+/// Runs one task, see [Scheduler.around].
+typedef TaskRun = Future<TaskOutcome> Function();
+
+/// Wraps each run of a task, see [Scheduler.around].
+typedef TaskAround = Future<TaskOutcome> Function(
+  ScheduledTask task,
+  TaskRun run,
+);
+
 class Scheduler {
+  /// Wraps each run of every task (filters, locks, hooks and the work),
+  /// eg. for a debug tool that runs each task in a zone of its own and
+  /// sees its outcome. It must call `run` once and give its outcome.
+  /// Null by default: then the cost is one null check.
+  static TaskAround? around;
+
   Scheduler({
     required this.tasks,
     required this.store,
@@ -267,7 +282,10 @@ class Scheduler {
       ms - ms % stepMs,
       isUtc: true,
     );
-    Future<TaskOutcome> run = _run(task, at, force);
+    TaskAround? wrap = around;
+    Future<TaskOutcome> run = wrap == null
+        ? _run(task, at, force)
+        : wrap(task, () => _run(task, at, force));
     _running.add(run);
     return _forget(run);
   }
