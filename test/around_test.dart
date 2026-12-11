@@ -40,6 +40,22 @@ void main() {
     expect(seen, <String>['work ok', 'ok ran', 'bad failed']);
   });
 
+  test('a throwing around does not stop the task', () async {
+    List<String> seen = <String>[];
+    Schedule s = Schedule();
+    s.call('a', () => seen.add('a'));
+    s.call('b', () => seen.add('b'));
+    Scheduler scheduler = make(s);
+    Scheduler.around = (ScheduledTask task, TaskRun run) async {
+      if (task.name == 'a') throw StateError('before');
+      await run();
+      throw StateError('after');
+    };
+    expect(await scheduler.runTask(scheduler.tasks[0], tick), TaskOutcome.ran);
+    expect(await scheduler.runTask(scheduler.tasks[1], tick), TaskOutcome.ran);
+    expect(seen, <String>['a', 'b']);
+  });
+
   test('no around: the task runs as before', () async {
     Schedule s = Schedule();
     s.call('ok', () {});

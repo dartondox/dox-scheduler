@@ -1,6 +1,6 @@
 ## Unreleased
 
-- New: `Scheduler.around`, a function that wraps each run of every task and sees its outcome. Null by default: then the cost is one null check.
+- New: `Scheduler.around`, a function that wraps each run of every task and sees its outcome. When it throws, the task still runs. Null by default: then the cost is one null check.
 
 ## 3.2.3
 
