@@ -56,6 +56,24 @@ void main() {
     expect(seen, <String>['a', 'b']);
   });
 
+  test('idle() waits for a run that around did not wait for', () async {
+    List<String> seen = <String>[];
+    Schedule s = Schedule();
+    s.call('slow', () async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      seen.add('done');
+    });
+    Scheduler scheduler = make(s);
+    Scheduler.around = (ScheduledTask task, TaskRun run) async {
+      run().ignore();
+      return TaskOutcome.ran;
+    };
+    await scheduler.runTask(scheduler.tasks.single, tick);
+    expect(seen, isEmpty);
+    await scheduler.idle();
+    expect(seen, <String>['done']);
+  });
+
   test('no around: the task runs as before', () async {
     Schedule s = Schedule();
     s.call('ok', () {});

@@ -302,7 +302,9 @@ class Scheduler {
   ) async {
     Future<TaskOutcome>? started;
     try {
-      return await wrap(task, () => started ??= _run(task, at, force));
+      // the run is waited for by idle() and stop(), also when [wrap]
+      // does not wait for it
+      return await wrap(task, () => started ??= _track(_run(task, at, force)));
     } catch (error) {
       _log(
         SchedulerLogLevel.danger,
@@ -311,6 +313,12 @@ class Scheduler {
       );
       return await (started ?? _run(task, at, force));
     }
+  }
+
+  Future<TaskOutcome> _track(Future<TaskOutcome> run) {
+    _running.add(run);
+    run.whenComplete(() => _running.remove(run)).ignore();
+    return run;
   }
 
   /// Wait for every running task.
