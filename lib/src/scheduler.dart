@@ -39,6 +39,15 @@ enum TaskOutcome {
   failed,
 }
 
+/// Runs one task, see [Scheduler.around].
+typedef TaskRun = Future<TaskOutcome> Function();
+
+/// Wraps each run of a task, see [Scheduler.around].
+typedef TaskAround = Future<TaskOutcome> Function(
+  ScheduledTask task,
+  TaskRun run,
+);
+
 /// Runs the tasks. `SchedulerRunner` and `SchedulerProvider` use it.
 ///
 /// ```
@@ -46,6 +55,14 @@ enum TaskOutcome {
 /// await scheduler.runDue();
 /// ```
 class Scheduler {
+  /// Wraps each run of every task (filters, locks, hooks and the work),
+  /// eg. for a debug tool that runs each task in a zone of its own and
+  /// sees its outcome. It must call `run` once and give its outcome.
+  /// When it throws, the error is logged and the task still runs (or its
+  /// run goes on, when it was started). Null by default: then the cost
+  /// is one null check.
+  static TaskAround? around;
+
   Scheduler({
     required this.tasks,
     required this.store,
@@ -267,9 +284,41 @@ class Scheduler {
       ms - ms % stepMs,
       isUtc: true,
     );
-    Future<TaskOutcome> run = _run(task, at, force);
+    TaskAround? wrap = around;
+    Future<TaskOutcome> run = wrap == null
+        ? _run(task, at, force)
+        : _around(wrap, task, at, force);
     _running.add(run);
     return _forget(run);
+  }
+
+  /// [around] that can not stop the task: when it throws, the task runs
+  /// as with no [around]
+  Future<TaskOutcome> _around(
+    TaskAround wrap,
+    ScheduledTask task,
+    DateTime at,
+    bool force,
+  ) async {
+    Future<TaskOutcome>? started;
+    try {
+      // the run is waited for by idle() and stop(), also when [wrap]
+      // does not wait for it
+      return await wrap(task, () => started ??= _track(_run(task, at, force)));
+    } catch (error) {
+      _log(
+        SchedulerLogLevel.danger,
+        'around of ${task.name} failed: $error',
+        'around of ${task.name} failed: $error',
+      );
+      return await (started ?? _run(task, at, force));
+    }
+  }
+
+  Future<TaskOutcome> _track(Future<TaskOutcome> run) {
+    _running.add(run);
+    run.whenComplete(() => _running.remove(run)).ignore();
+    return run;
   }
 
   /// Wait for every running task.

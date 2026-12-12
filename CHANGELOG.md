@@ -1,3 +1,7 @@
+## Unreleased
+
+- New: `Scheduler.around`, a function that wraps each run of every task and sees its outcome. When it throws, the task still runs. Null by default: then the cost is one null check.
+
 ## 3.2.3
 
 - Faster: the pings (`pingBefore`, `thenPing` and the others) go through the native client of [dox_http_client](https://pub.dev/packages/dox_http_client). A custom `sendPing` is used as before.
