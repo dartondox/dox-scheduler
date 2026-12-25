@@ -979,10 +979,10 @@ void main() {
       Schedule.doxExecutable = 'echo';
       Schedule s = Schedule();
       ScheduledTask task = s.command(
-        'queue:prune',
+        'queue:prune-failed',
         args: <String>['--hours=48'],
       );
-      expect(task.name, 'echo queue:prune --hours=48');
+      expect(task.name, 'echo queue:prune-failed --hours=48');
       expect((await make(s).runDue(tick: tick))[task.name], TaskOutcome.ran);
     });
   });

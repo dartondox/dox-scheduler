@@ -82,9 +82,9 @@ class Schedule {
   }
 
   /// Add a task that runs a `dox` command of the app, like
-  /// `command('queue:prune', args: ['--hours=48'])`. It runs the process
-  /// `dox queue:prune --hours=48` in the current folder (see
-  /// [doxExecutable]). It works like `exec()`: the default [name] is
+  /// `command('queue:prune-failed', args: ['--hours=48'])`. It runs the
+  /// process `dox queue:prune-failed --hours=48` in the current folder
+  /// (see [doxExecutable]). It works like `exec()`: the default [name] is
   /// that command line, so do not put a secret in [args] without a
   /// [name].
   ScheduledTask command(
