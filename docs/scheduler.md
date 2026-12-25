@@ -51,7 +51,7 @@ The scheduler process (`bin/schedule.dart`) does not start a queue worker, also 
 
 ```dart
 s.exec('pg_dump', args: <String>['-f', 'backup.sql', 'mydb']).daily();
-s.command('queue:prune', args: <String>['--hours=48']).hourly();
+s.command('queue:prune-failed', args: <String>['--hours=48']).hourly();
 ```
 
 `exec(executable, args: [...])` runs a process. No shell is used, so `|`, `>` and `*` are plain text.
@@ -65,7 +65,7 @@ A stop of `work` waits for the process to end.
 `command(name, args: [...])` runs a `dox` command of your app, as the process `dox <name> <args>`.
 When `dox` is not on PATH, set its full path: `Schedule.doxExecutable = '/usr/local/bin/dox';`.
 
-The task name is the command line, like `dox queue:prune --hours=48`.
+The task name is the command line, like `dox queue:prune-failed --hours=48`.
 It shows in the logs, the lock keys and `list`.
 So do not put a secret (like `--token=...`) in `args` without your own name: `s.command('sync', args: <String>['--token=$token'], name: 'sync')`.
 A name also lets you add the same command line twice.
