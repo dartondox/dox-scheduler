@@ -351,6 +351,7 @@ void main() {
         Platform.resolvedExecutable,
         <String>['run', 'test/fixtures/work_real_clock.dart', 'work'],
       );
+      addTearDown(() => process.kill(ProcessSignal.sigkill));
       Completer<void> working = Completer<void>();
       Future<void> reading = process.stdout
           .transform(const SystemEncoding().decoder)
