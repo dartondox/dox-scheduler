@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dox_cache/dox_cache.dart' show MemoryDriver;
@@ -350,15 +351,18 @@ void main() {
         Platform.resolvedExecutable,
         <String>['run', 'test/fixtures/work_real_clock.dart', 'work'],
       );
-      bool signalled = false;
+      addTearDown(() => process.kill(ProcessSignal.sigkill));
+      Completer<void> working = Completer<void>();
       Future<void> reading = process.stdout
           .transform(const SystemEncoding().decoder)
           .forEach((String chunk) {
-            if (!signalled && chunk.contains('working')) {
-              signalled = true;
-              process.kill(ProcessSignal.sigint);
+            if (!working.isCompleted && chunk.contains('working')) {
+              working.complete();
             }
           });
+      // the 5 s start here: a slow machine needs seconds to compile the app
+      await working.future.timeout(const Duration(seconds: 60));
+      process.kill(ProcessSignal.sigint);
       // before the fix it always waited the full 59 s sleep
       int code = await process.exitCode.timeout(
         const Duration(seconds: 5),
@@ -368,7 +372,6 @@ void main() {
         },
       );
       await reading;
-      expect(signalled, true);
       expect(code, 0);
     },
     skip: Platform.isWindows ? 'no signals on Windows' : null,
