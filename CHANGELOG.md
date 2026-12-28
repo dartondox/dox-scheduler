@@ -1,4 +1,4 @@
-## Unreleased
+## 3.3.0
 
 - Fix: the README and the docs examples named `queue:prune`, a command that does not exist. The correct name is `queue:prune-failed`.
 - Changed: the package accepts `dox_http_client` 0.1.0.
